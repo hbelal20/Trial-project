@@ -1,0 +1,128 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+        (request.auth.token.email == "belalhosen.in.bd@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.role in ['user', 'admin'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return hasOnlyAllowedFields(['userId', 'subject', 'topic', 'content', 'createdAt', 'title', 'toolType', 'savedQuiz']) &&
+             data.userId == request.auth.uid &&
+             data.subject is string && data.subject.size() > 0 && data.subject.size() <= 200 &&
+             data.topic is string && data.topic.size() > 0 && data.topic.size() <= 100000 &&
+             data.content is string && data.content.size() > 0 && data.content.size() <= 1000000 &&
+             (!('title' in data) || (data.title is string && data.title.size() <= 1000)) &&
+             (!('toolType' in data) || (data.toolType is string && data.toolType.size() <= 50)) &&
+             (!('savedQuiz' in data) || (data.savedQuiz is map)) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidQuizResult(data) {
+      return hasOnlyAllowedFields(['userId', 'noteId', 'noteTitle', 'toolType', 'subject', 'topic', 'questions', 'totalQuestions', 'timeSpent', 'timeLimit', 'score', 'correctCount', 'incorrectCount', 'skippedCount', 'negativeMark', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.noteId is string && data.noteId.size() > 0 && data.noteId.size() <= 100 &&
+             data.noteTitle is string && data.noteTitle.size() <= 1000 &&
+             data.toolType is string && data.toolType.size() <= 50 &&
+             data.subject is string && data.subject.size() <= 200 &&
+             data.topic is string && data.topic.size() <= 100000 &&
+             data.questions is list &&
+             data.totalQuestions is number && data.totalQuestions >= 0 &&
+             data.timeSpent is number && data.timeSpent >= 0 &&
+             data.timeLimit is number && data.timeLimit >= 0 &&
+             data.score is number &&
+             data.correctCount is number && data.correctCount >= 0 &&
+             data.incorrectCount is number && data.incorrectCount >= 0 &&
+             data.skippedCount is number && data.skippedCount >= 0 &&
+             data.negativeMark is number && data.negativeMark >= 0 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return hasOnlyAllowedFields(['userId', 'questionId', 'question', 'options', 'correctAnswer', 'explanation', 'subject', 'topic', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.questionId is string && data.questionId.size() > 0 && data.questionId.size() <= 100 &&
+             data.question is string && data.question.size() > 0 && data.question.size() <= 100000 &&
+             data.options is list && data.options.size() > 0 && data.options.size() <= 10 &&
+             data.correctAnswer is number && data.correctAnswer >= 0 && data.correctAnswer < data.options.size() &&
+             data.explanation is string && data.explanation.size() <= 100000 &&
+             (!('subject' in data) || (data.subject is string && data.subject.size() <= 200)) &&
+             (!('topic' in data) || (data.topic is string && data.topic.size() <= 100000)) &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && 
+                    isValidUser(request.resource.data) && 
+                    (request.resource.data.role == 'user' || isAdmin());
+      allow update: if isOwner(userId) && 
+                    isValidUser(request.resource.data) && 
+                    (request.resource.data.createdAt == resource.data.createdAt) &&
+                    (request.resource.data.role == resource.data.role || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /notes/{noteId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidNote(request.resource.data);
+      allow update: if isDocOwner() && 
+                    isValidNote(request.resource.data) && 
+                    request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+
+    match /quizResults/{quizResultId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidQuizResult(request.resource.data);
+      allow update: if isDocOwner() && 
+                    isValidQuizResult(request.resource.data) && 
+                    request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidBookmark(request.resource.data);
+      allow update: if isDocOwner() && 
+                    isValidBookmark(request.resource.data) && 
+                    request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isDocOwner();
+    }
+  }
+}

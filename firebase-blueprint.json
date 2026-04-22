@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the application.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The unique identifier for the user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "The URL of the user's profile photo."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "The user's role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time the user was created."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "A generated study note.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who generated the note."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the note."
+        },
+        "topic": {
+          "type": "string",
+          "description": "The specific topic of the note."
+        },
+        "content": {
+          "type": "string",
+          "description": "The generated markdown content."
+        },
+        "title": {
+          "type": "string",
+          "description": "The generated title of the note."
+        },
+        "toolType": {
+          "type": "string",
+          "description": "The tool used to generate the note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time the note was created."
+        }
+      },
+      "required": ["userId", "subject", "topic", "content", "createdAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "A result of a quiz taken from a note.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who took the quiz."
+        },
+        "noteId": {
+          "type": "string",
+          "description": "The ID of the note the quiz was generated from."
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total number of questions in the quiz."
+        },
+        "correctAnswers": {
+          "type": "number",
+          "description": "Number of correct answers."
+        },
+        "incorrectAnswers": {
+          "type": "number",
+          "description": "Number of incorrect answers."
+        },
+        "skippedAnswers": {
+          "type": "number",
+          "description": "Number of skipped answers."
+        },
+        "negativeMark": {
+          "type": "number",
+          "description": "Negative mark per incorrect answer."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Total score achieved."
+        },
+        "timeSpent": {
+          "type": "number",
+          "description": "Time spent taking the quiz in seconds."
+        },
+        "questionsData": {
+          "type": "string",
+          "description": "JSON stringified array of questions with user answers and explanations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time the quiz result was saved."
+        }
+      },
+      "required": ["userId", "noteId", "totalQuestions", "correctAnswers", "incorrectAnswers", "skippedAnswers", "negativeMark", "totalScore", "timeSpent", "questionsData", "createdAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A bookmarked quiz question.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who bookmarked the question."
+        },
+        "questionId": {
+          "type": "string",
+          "description": "The ID of the bookmarked question."
+        },
+        "question": {
+          "type": "string",
+          "description": "The question text."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The options for the question."
+        },
+        "correctAnswer": {
+          "type": "number",
+          "description": "The index of the correct answer."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "The explanation for the correct answer."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the question."
+        },
+        "topic": {
+          "type": "string",
+          "description": "The topic of the question."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time the bookmark was created."
+        }
+      },
+      "required": ["userId", "questionId", "question", "options", "correctAnswer", "explanation", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Stores user profiles."
+    },
+    "/notes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/Note"
+      },
+      "description": "Stores generated notes."
+    },
+    "/quizResults/{quizResultId}": {
+      "schema": {
+        "$ref": "#/entities/QuizResult"
+      },
+      "description": "Stores quiz results."
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": {
+        "$ref": "#/entities/Bookmark"
+      },
+      "description": "Stores bookmarked questions."
+    }
+  }
+}

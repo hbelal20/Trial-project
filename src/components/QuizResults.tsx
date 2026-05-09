@@ -590,7 +590,20 @@ export default function QuizResults({ result, onRetake, onBackToNote }: QuizResu
                           className="overflow-hidden mt-4"
                         >
                           <div className="bg-[#252b3b] rounded-xl p-5 border border-slate-700/50">
-                            <div className="prose prose-invert prose-sm md:prose-base max-w-none prose-p:leading-relaxed prose-pre:bg-[#1e2330] prose-pre:border prose-pre:border-slate-700/50">
+                            <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none 
+                              prose-headings:font-bold 
+                              prose-h1:text-xl prose-h1:text-indigo-700 dark:prose-h1:text-indigo-400 prose-h1:border-b prose-h1:border-indigo-100 dark:prose-h1:border-indigo-900/50 prose-h1:pb-1
+                              prose-h2:text-lg prose-h2:text-blue-700 dark:prose-h2:text-blue-400
+                              prose-h3:text-base prose-h3:text-cyan-700 dark:prose-h3:text-cyan-400
+                              prose-a:text-teal-600 dark:prose-a:text-teal-400 
+                              prose-blockquote:border-l-4 prose-blockquote:border-emerald-500 prose-blockquote:bg-emerald-50 dark:prose-blockquote:bg-emerald-500/10 prose-blockquote:py-3 prose-blockquote:px-5 prose-blockquote:rounded-r-xl prose-blockquote:not-italic prose-blockquote:text-emerald-900 dark:prose-blockquote:text-emerald-100
+                              prose-strong:text-blue-700 dark:prose-strong:text-blue-400 prose-strong:font-extrabold prose-strong:bg-blue-50 dark:prose-strong:bg-blue-900/20 prose-strong:px-1 prose-strong:rounded
+                              prose-em:text-rose-600 dark:prose-em:text-rose-400 prose-em:font-medium prose-em:not-italic
+                              prose-li:marker:text-blue-500
+                              prose-table:border prose-table:border-slate-200 dark:prose-table:border-slate-700 prose-table:rounded-lg prose-table:overflow-hidden prose-table:text-[13px]
+                              prose-th:bg-blue-600 prose-th:text-white prose-th:px-3 prose-th:py-2
+                              prose-td:px-3 prose-td:py-1.5"
+                            >
                               <Markdown remarkPlugins={[remarkGfm]}>
                                 {q.detailedExplanation}
                               </Markdown>

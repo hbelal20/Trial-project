@@ -43,26 +43,35 @@ export default function App() {
       
       if (currentUser) {
         // Ensure user profile exists in Firestore
-        try {
-          const userDocRef = doc(db, 'users', currentUser.uid);
-          const userDoc = await getDoc(userDocRef);
-          
-          if (!userDoc.exists()) {
-            const userData: any = {
-              uid: currentUser.uid,
-              email: currentUser.email || '',
-              role: 'user',
-              createdAt: serverTimestamp()
-            };
+        const checkProfile = async (retries = 3) => {
+          try {
+            const userDocRef = doc(db, 'users', currentUser.uid);
+            const userDoc = await getDoc(userDocRef);
             
-            if (currentUser.displayName) userData.displayName = currentUser.displayName;
-            if (currentUser.photoURL) userData.photoURL = currentUser.photoURL;
-            
-            await setDoc(userDocRef, userData);
+            if (!userDoc.exists()) {
+              const userData: any = {
+                uid: currentUser.uid,
+                email: currentUser.email || '',
+                role: 'user',
+                createdAt: serverTimestamp()
+              };
+              
+              if (currentUser.displayName) userData.displayName = currentUser.displayName;
+              if (currentUser.photoURL) userData.photoURL = currentUser.photoURL;
+              
+              await setDoc(userDocRef, userData);
+              console.log("User profile created successfully");
+            }
+          } catch (e: any) {
+            console.error("Error checking/creating user profile:", e);
+            if (retries > 0 && (e.message?.includes('offline') || e.message?.includes('Cloud Firestore backend'))) {
+              console.log(`Retrying profile check in 5s... (${retries} left)`);
+              setTimeout(() => checkProfile(retries - 1), 5000);
+            }
           }
-        } catch (e) {
-          console.error("Error creating user profile:", e);
-        }
+        };
+        
+        checkProfile();
       }
     });
     return () => unsubscribe();
@@ -233,7 +242,7 @@ export default function App() {
         <>
           <header className="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-6 py-4">
             <div className="max-w-6xl mx-auto flex items-center justify-between">
-              <div className="flex items-center gap-2 text-indigo-600 dark:text-indigo-400 font-bold text-xl cursor-pointer" onClick={() => { setCurrentView('home'); setCurrentNote(null); }}>
+              <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-xl cursor-pointer" onClick={() => { setCurrentView('home'); setCurrentNote(null); }}>
                 <BookOpenCheck className="w-6 h-6" />
                 <span>বিসিএস প্রস্তুতি</span>
               </div>
@@ -258,7 +267,7 @@ export default function App() {
                   {!currentNote && (
                     <div className="text-center mb-12">
                       <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-4">
-                        আপনার স্মার্ট <span className="text-indigo-600 dark:text-indigo-400">স্টাডি পার্টনার</span>
+                        আপনার স্মার্ট <span className="text-blue-600 dark:text-blue-400">স্টাডি পার্টনার</span>
                       </h1>
                       <p className="text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
                         যেকোনো বিষয়ের উপর এআই দিয়ে তৈরি করুন পূর্ণাঙ্গ, নির্ভুল এবং আকর্ষণীয় নোট।
@@ -273,7 +282,10 @@ export default function App() {
                   {currentNote && !isQuizActive && !quizResult && (
                     <div className="relative">
                       <NoteViewer 
+                        id={currentNote.id}
                         title={currentNote.title}
+                        subject={currentNote.subject}
+                        topic={currentNote.topic}
                         content={currentNote.content} 
                         onOpenAssistant={() => setIsAssistantOpen(true)}
                         onGenerateQuiz={() => setIsQuizModalOpen(true)}
@@ -286,14 +298,26 @@ export default function App() {
                             setIsQuizActive(true);
                           }
                         }}
+                        onDelete={() => {
+                          setCurrentView('profile');
+                          setCurrentNote(null);
+                        }}
+                        onUpdateContent={(newContent) => {
+                          if (currentNote.id) {
+                            setCurrentNote({ ...currentNote, content: newContent });
+                            updateDoc(doc(db, 'notes', currentNote.id), {
+                              content: newContent
+                            }).catch(console.error);
+                          }
+                        }}
                       />
                       {isGeneratingQuiz && (
                         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
                           <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-6 max-w-sm w-full mx-4 border border-slate-200 dark:border-slate-700">
                             <div className="relative">
-                              <div className="w-16 h-16 border-4 border-indigo-100 dark:border-indigo-900/50 border-t-indigo-600 dark:border-t-indigo-500 rounded-full animate-spin"></div>
+                              <div className="w-16 h-16 border-4 border-blue-100 dark:border-blue-900/50 border-t-blue-600 dark:border-t-blue-500 rounded-full animate-spin"></div>
                               <div className="absolute inset-0 flex items-center justify-center">
-                                <div className="w-6 h-6 bg-indigo-600 dark:bg-indigo-500 rounded-full animate-pulse"></div>
+                                <div className="w-6 h-6 bg-blue-600 dark:bg-blue-500 rounded-full animate-pulse"></div>
                               </div>
                             </div>
                             <div className="text-center space-y-2">
@@ -479,6 +503,8 @@ export default function App() {
               isOpen={isAssistantOpen} 
               onClose={() => setIsAssistantOpen(false)} 
               noteContent={currentNote.content}
+              topic={currentNote.topic}
+              subject={currentNote.subject}
               onAppendToNote={handleAppendToNote}
             />
           )}

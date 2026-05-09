@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { BookOpen, Search, Sparkles, X, List, Landmark, UserCheck, Languages } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { POLITICS_EXTENDED_TOPICS, VIVA_EXTENDED_TOPICS } from '../data/extendedTopics';
@@ -97,7 +97,7 @@ export default function NoteGenerator({ onGenerate, isGenerating }: NoteGenerato
     }
   });
 
-  const handleToolChange = (toolId: string) => {
+  const handleToolChange = useCallback((toolId: string) => {
     setActiveTool(toolId);
     setTopic('');
     if (toolId === 'subject') {
@@ -109,18 +109,23 @@ export default function NoteGenerator({ onGenerate, isGenerating }: NoteGenerato
     } else {
       setSubject('English Learning Tool');
     }
-  };
+  }, []);
 
-  const getCurrentTopics = () => {
+  const currentTopics = useMemo(() => {
     let baseTopics: string[] = [];
     if (activeTool === 'politics') baseTopics = POLITICS_EXTENDED_TOPICS[subject] || [];
     else if (activeTool === 'viva') baseTopics = VIVA_EXTENDED_TOPICS[subject] || [];
     else baseTopics = TOPICS_BY_SUBJECT[subject] || [];
 
     const custom = customTopics[subject] || [];
-    // Remove duplicates just in case
     return Array.from(new Set([...baseTopics, ...custom]));
-  };
+  }, [activeTool, subject, customTopics]);
+
+  const currentSubjects = useMemo(() => {
+    if (activeTool === 'politics') return POLITICS_SUBJECTS;
+    if (activeTool === 'viva') return VIVA_SUBJECTS;
+    return REGULAR_SUBJECTS;
+  }, [activeTool]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,8 +133,7 @@ export default function NoteGenerator({ onGenerate, isGenerating }: NoteGenerato
     if (!trimmedTopic) return;
 
     if (activeTool !== 'english') {
-      const currentTopicsList = getCurrentTopics();
-      if (!currentTopicsList.includes(trimmedTopic)) {
+      if (!currentTopics.includes(trimmedTopic)) {
         const updatedCustomTopics = { ...customTopics };
         if (!updatedCustomTopics[subject]) {
           updatedCustomTopics[subject] = [];
@@ -218,7 +222,7 @@ export default function NoteGenerator({ onGenerate, isGenerating }: NoteGenerato
                 onChange={handleSubjectChange}
                 className="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all text-slate-900 dark:text-white"
               >
-                {getCurrentSubjects().map((sub) => (
+                {currentSubjects.map((sub) => (
                   <option key={sub} value={sub}>{sub}</option>
                 ))}
               </select>
@@ -270,7 +274,7 @@ export default function NoteGenerator({ onGenerate, isGenerating }: NoteGenerato
                   className="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none transition-all text-slate-900 dark:text-white appearance-none"
                 >
                   <option value="" disabled>টপিক নির্বাচন করুন</option>
-                  {getCurrentTopics().map((t) => (
+                  {currentTopics.map((t) => (
                     <option key={t} value={t}>{t}</option>
                   ))}
                 </select>
@@ -335,7 +339,7 @@ export default function NoteGenerator({ onGenerate, isGenerating }: NoteGenerato
               
               <div className="p-4 overflow-y-auto flex-1">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {getCurrentTopics().map((t) => (
+                  {currentTopics.map((t) => (
                     <button
                       key={t}
                       onClick={() => handleTopicSelect(t)}

@@ -25,6 +25,14 @@ service cloud.firestore {
       );
     }
 
+    function canReadDoc() {
+      return isDocOwner() || isAdmin();
+    }
+
+    function canDeleteDoc() {
+      return isDocOwner() || isAdmin();
+    }
+
     function hasOnlyAllowedFields(fields) {
       return request.resource.data.keys().hasOnly(fields);
     }
@@ -99,30 +107,34 @@ service cloud.firestore {
     }
 
     match /notes/{noteId} {
-      allow read: if isDocOwner();
+      allow read: if canReadDoc();
       allow create: if isAuthenticated() && isValidNote(request.resource.data);
       allow update: if isDocOwner() && 
                     isValidNote(request.resource.data) && 
                     request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isDocOwner();
+      allow delete: if canDeleteDoc();
     }
 
     match /quizResults/{quizResultId} {
-      allow read: if isDocOwner();
+      allow read: if canReadDoc();
       allow create: if isAuthenticated() && isValidQuizResult(request.resource.data);
       allow update: if isDocOwner() && 
                     isValidQuizResult(request.resource.data) && 
                     request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isDocOwner();
+      allow delete: if canDeleteDoc();
     }
 
     match /bookmarks/{bookmarkId} {
-      allow read: if isDocOwner();
+      allow read: if canReadDoc();
       allow create: if isAuthenticated() && isValidBookmark(request.resource.data);
       allow update: if isDocOwner() && 
                     isValidBookmark(request.resource.data) && 
                     request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isDocOwner();
+      allow delete: if canDeleteDoc();
+    }
+
+    match /test/{docId} {
+      allow read: if true;
     }
   }
 }
